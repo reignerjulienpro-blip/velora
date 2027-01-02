@@ -1,0 +1,39 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'app.velora.player'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'app.velora.player'
+        minSdk 22
+        targetSdk 34
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
+        versionName "1.0.${System.getenv('GITHUB_RUN_NUMBER') ?: '1'}"
+    }
+    signingConfigs {
+        // clé d'installation personnelle, identique à chaque compilation pour permettre les mises à jour
+        perso {
+            storeFile file('perso.keystore')
+            storePassword 'velora-perso'
+            keyAlias 'velora'
+            keyPassword 'velora-perso'
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig signingConfigs.perso
+            minifyEnabled false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { checkReleaseBuilds false }
+}
+
+dependencies {
+    implementation 'androidx.media3:media3-exoplayer:1.4.1'
+    implementation 'androidx.media3:media3-exoplayer-hls:1.4.1'
+    implementation 'androidx.media3:media3-ui:1.4.1'
+}
