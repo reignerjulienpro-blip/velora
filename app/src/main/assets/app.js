@@ -53,6 +53,12 @@ function focusFirst(sel, key) {
   if (el) { el.focus(); reveal(el); }
 }
 window.appBack = function () {
+  var a = document.activeElement;
+  if (current === homeScreen && a && a.closest && a.closest('main')) {
+    window.scrollTo(0, 0);
+    var tab = document.querySelector('nav .tab.on'); if (tab) tab.focus();
+    return true;
+  }
   var h = history_.pop();
   if (!h) return false;
   current = h.fn; window.scrollTo(0, 0); wantKey = h.focus; current(); if (h.focus) focusFirst(null, h.focus); wantKey = null;
@@ -111,7 +117,8 @@ var fast = false, lastMove = 0;
 function moveRow(a, dir) {
   var row = a.closest('.row'); if (!row) return false;
   var next = dir > 0 ? row.nextElementSibling : row.previousElementSibling;
-  if (!next) return dir > 0;
+  if (!next && dir > 0) return true;
+  if (!next || !next.classList.contains('row')) return false;
   var x = a.getBoundingClientRect().left, best = null, gap = 1e9;
   var cards = next.querySelectorAll('.card');
   for (var i = 0; i < cards.length; i++) {
@@ -572,10 +579,10 @@ function homeScreen() {
       var par = x.p.parent || x.k, left = x.p.dur ? Math.max(1, Math.round((x.p.dur - x.p.pos) / 60000)) : 0;
       return card(map[par], { row: 'c', pkey: x.k, resume: x.k, label: x.p.label || map[par].name, sub: left ? 'Reste ' + left + ' min' : 'Épisode suivant' });
     })) +
+    row('Chaînes regardées récemment', lives.map(function (i) { return card(i, { row: 'l' }); })) +
     row('Suggestions pour ' + profile.name, sug.map(function (i) { return card(i, { row: 's' }); })) +
     because +
     row('Top 10 des films les mieux notés', top.map(function (i, n) { return card(i, { row: 't', rank: n + 1 }); })) +
-    row('Chaînes regardées récemment', lives.map(function (i) { return card(i, { row: 'l' }); })) +
     row('Films ajoutés récemment', movies.map(function (i) { return card(i, { row: 'm', isNew: true }); })) +
     row('Séries mises à jour', series.map(function (i) { return card(i, { row: 'r' }); })) + '</main>';
   bindNav(); bindCards(map);
@@ -768,7 +775,7 @@ function play(queue, index, pos) {
   queue = queue.map(function (q) { return local[q.key] ? Object.assign({}, q, { url: local[q.key] }) : q; });
   playing = { pid: profile.id, queue: queue };
   var payload = JSON.stringify({ queue: queue.map(function (q) { return { key: q.key, url: q.url, title: q.title, epg: q.epg || '' }; }), index: index, position: Math.floor(pos || 0), live: queue[index].key.indexOf('live:') === 0 });
-  save('playing', playing);
+  save('playing', { pid: profile.id, queue: queue.map(function (q) { return { key: q.key, parent: q.parent, label: q.label }; }) });
   if (window.Native) Native.play(payload); else { window.lastPlay = JSON.parse(payload); toast('Lecture disponible uniquement sur la TV'); }
 }
 function playLive(it, list) {
